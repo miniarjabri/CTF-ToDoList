@@ -1,0 +1,23 @@
+FROM python:3.9-slim
+
+RUN apt-get update && apt-get install -yy python3-pip && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /home/ctf
+
+COPY requirements.txt /home/ctf
+RUN umask 022 && pip install -r requirements.txt
+RUN umask 022 && pip install gunicorn
+
+COPY . /home/ctf
+
+# Create a non-root user
+RUN useradd -u 2000 -m ctfuser || true
+RUN chmod -R 755 /home/ctf
+RUN chown -R 2000:2000 /home/ctf
+
+USER 2000
+
+ENV PORT=3123
+EXPOSE ${PORT}/tcp
+
+CMD ["sh", "-c", "gunicorn --workers=8 --bind=0.0.0.0:${PORT} --access-logfile=- --error-logfile=- --capture-output addons:app"]

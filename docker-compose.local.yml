@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: todolist-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - todolist-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  todolist:
+    build:
+      context: ./challenge
+      dockerfile: Dockerfile.ctfd
+    container_name: todolist-app
+    ports:
+      - "3123:3123"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - ADMIN_PASSWORD=correct/horse/battery/staple/
+      - SUPPORT_URL=http://localhost:3124/
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - todolist-network
+
+networks:
+  todolist-network:
+    driver: bridge
